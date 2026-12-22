@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs,siunitx,xcolor}
+\usepackage[margin=25mm]{geometry}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xurl}
+\emergencystretch=2em
+\graphicspath{{../figures/}{figures/}}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+\setcounter{topnumber}{3}\renewcommand{\topfraction}{.9}\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.8}
+% ---- text ----
+\title{A drone as a flying lunar-lander testbed}
+\author{Peter Metry}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+Landing software can be tested in the air if a drone moves the way the lander would. I simulated such a testbed: the guidance and hazard-avoidance code commands a virtual lander in lunar gravity, and a quadrotor in Earth gravity, wind and drag has to follow the virtual lander. With position and velocity feedback alone the drone drifts 28~cm (RMS) from the lander model in a wind of \SI{12}{m/s}. Feeding forward the lander's acceleration makes the response faster but hardly helps against wind. A disturbance observer reduces the distance to \SI{4.3}{cm} and makes it almost independent of the wind. The tilt of the drone cannot match that of the lander, so the sensors need a gimbal; a gimbal with a lag of \SI{0.08}{s} brings the attitude error seen by the sensors from \SI{4.6}{\degree} to \SI{0.2}{\degree}.
+\end{abstract}
+
+\section{Idea}
+The guidance software of a lander can be run in simulation at any time, but a simulated camera or lidar never contains all that a real one sees. A drone carries real sensors over real ground. The difficulty is that a drone does not move like a lander. In lunar gravity a lander tilts much more for the same horizontal acceleration, its engine responds slowly, and there is no wind.
+
+The solution studied here is to put a model of the lander between the software and the drone. The software sends its thrust command to the model. The model computes how a lander would move, with lunar gravity, thrust limits and lags, and the drone is asked to reproduce that motion. The software only ever sees the drone's own position, velocity and lidar data, so an error of the drone shows up in the test exactly as it would in the field.
+
+This project asks how well that can work, in which wind, and what cannot be reproduced.
+
+\section{Simulation}
+\paragraph{Virtual lander.} A point mass with a gimballed engine. The direction of thrust follows the command with a lag of \SI{0.5}{s}, its magnitude with \SI{0.15}{s}. Specific thrust is limited to 0.55 to \SI{3.4}{m/s^2} and tilt to \SI{35}{\degree}.
+
+\paragraph{Drone.} A \SI{3.2}{kg} quadrotor with six degrees of freedom, motor lag of \SI{45}{ms}, linear drag, ground effect, and attitude control in the geometric form of \citet{lee2010}. Wind has a constant part and gusts with a quarter of its strength.
+
+\paragraph{Software under test.} Zero-effort-miss/zero-effort-velocity guidance~\cite{guo2013} from \SI{45}{m} altitude, and one hazard-detection scan at \SI{28}{m}. The scan is ray-cast from the drone's real position onto procedural lunar terrain with craters and rocks~\cite{golombek1997}. A plane is fitted to the footprint around every cell, and the target moves if the slope exceeds \SI{10}{\degree}, if roughness exceeds \SI{20}{cm}, or if it comes near either limit and a better site is close.
+
+\paragraph{Tracking.} The drone controller is tried in three versions: feedback on position and velocity error; the same plus the acceleration of the virtual lander; and the same plus a disturbance observer. The observer compares the measured acceleration with the one expected from the present thrust and attitude, filters the difference with \SI{0.12}{s} and subtracts it from the command, a standard scheme~\cite{chen2016}.
+
+Each version flies the same 64 landings, over 64 different terrains, in mean winds of 0 to \SI{12}{m/s}. The reference is the virtual lander flying alone with the same software.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{example}
+\caption{(a) One landing, flown by the lander model alone and by the drone. (b) The hazard map the drone measured; the cross is the original target, the circle the new one. (c) Tilt of the virtual lander and of the drone during the descent.}\label{fig:ex}\end{figure}
+
+\section{Results}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fidelity}
+\caption{(a) RMS distance between drone and virtual lander, median of 64 landings. (b) Miss distance at touchdown. (c) Response of the drone to the lander's lateral acceleration; the band is the range in which the lander itself can change its acceleration by tilting.}\label{fig:fid}\end{figure}
+
+\paragraph{Motion.} In calm air all three versions keep the drone within 3.6 to \SI{4.8}{cm} of the virtual lander (Fig.~\ref{fig:fid}a). At \SI{12}{m/s} feedback alone gives \SI{28.0}{cm} and feedforward \SI{26.6}{cm}. Drag is a slow disturbance and only the observer removes it, down to \SI{4.3}{cm}. The effect on the test result is similar: the 95th percentile of the touchdown miss is \SI{23.8}{cm}, \SI{13.7}{cm} and \SI{7.0}{cm} for the three versions, against \SI{4.5}{cm} for the lander model alone.
+
+Feedforward has a different benefit. With feedback alone the drone reproduces lateral accelerations only up to about \SI{0.9}{Hz} ($-3$\,dB). With feedforward the limit is near \SI{3}{Hz}, about ten times the bandwidth of the lander's own attitude loop. Between 0.3 and \SI{1.4}{Hz} the drone overshoots by up to 38\,\%, which would matter for a lander with a much faster engine gimbal than the one assumed.
+
+\paragraph{Decisions.} What a landing test has to get right is the choice of the site. The drone and the lander model alone choose the same site in 84 to 88\,\% of the landings, whichever controller is used. The remaining cases are close calls, where two sites have nearly the same cost and a few centimetres in the position of the scan decide. The share of safe touchdowns is 84 to 91\,\% for the drone, 87.5\,\% for the lander model and 62.5\,\% if no hazard avoidance is used. Fuel use, measured as velocity change of the virtual lander, agrees within 0.25\,\%.
+
+With 64 landings, one landing is 1.6\,\%, so differences of a few per cent between these shares mean nothing.
+
+\paragraph{Tilt.} A lander in lunar gravity needs about six times the tilt of a drone on Earth for the same horizontal acceleration (Fig.~\ref{fig:ex}c). No controller can change that. Camera and lidar must therefore sit on a gimbal that adds the missing angle. Without it the median attitude error is \SI{4.6}{\degree}. A gimbal lag of \SI{0.02}{}, \SI{0.08}{} and \SI{0.3}{s} leaves \SI{0.05}{\degree}, \SI{0.20}{\degree} and \SI{0.51}{\degree}.
+
+\section{What a real testbed would need}
+From these numbers the list is short: a disturbance observer or a comparable wind compensation, a gimbal with a lag below \SI{0.1}{s} that is driven by the attitude of the virtual lander, and a comparison with the lander model after each flight to confirm that the drone stayed within a few centimetres.
+
+The simulation is optimistic in places. The drone's position is known to a few centimetres, as with RTK positioning. The mass and drag of the drone are known to its controller, except for the wind. Vibration, delays in the data link and battery sag are missing. Dust, engine plume and the light of a real landing site cannot be tested this way at all.
+
+Code, terrain generator and results are at \url{https://github.com/petermetry/drone-lander-testbed}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}
