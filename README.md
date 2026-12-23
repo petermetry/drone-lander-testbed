@@ -40,5 +40,3 @@ python figures.py   # needs results/traces.pkl, which run.py writes
 ## Limits
 
 This is a simulation of a testbed, not a flown one. Mass and drag are known to the controller, and vibration, link delay and battery sag are missing.
-
-The topic is one of the open challenges listed in the SPRING Lab lecture of the course Space Robotic Systems, Sapienza University of Rome.
