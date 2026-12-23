@@ -27,7 +27,10 @@ Landing software can be tested in the air if a drone moves the way the lander wo
 \section{Idea}
 The guidance software of a lander can be run in simulation at any time, but a simulated camera or lidar never contains all that a real one sees. A drone carries real sensors over real ground. The difficulty is that a drone does not move like a lander. In lunar gravity a lander tilts much more for the same horizontal acceleration, its engine responds slowly, and there is no wind.
 
-The solution studied here is to put a model of the lander between the software and the drone. The software sends its thrust command to the model. The model computes how a lander would move, with lunar gravity, thrust limits and lags, and the drone is asked to reproduce that motion. The software only ever sees the drone's own position, velocity and lidar data, so an error of the drone shows up in the test exactly as it would in the field.
+The solution studied here is to put a model of the lander between the software and the drone. The software sends its thrust command to the model. The model computes how a lander would move, with lunar gravity, thrust limits and lags, and the drone is asked to reproduce that motion. Fig.~\ref{fig:con}a shows the loop. The software only ever sees the drone's own position, velocity and lidar data, so an error of the drone shows up in the test exactly as it would in the field.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{concept}
+\caption{(a) The loop. (b,\,c) Forces on a lander and on a drone that accelerate sideways at \SI{0.6}{m/s^2}. (d) Tilt needed for a given sideways acceleration.}\label{fig:con}\end{figure}
 
 This project asks how well that can work, in which wind, and what cannot be reproduced.
 
@@ -57,7 +60,7 @@ Feedforward has a different benefit. With feedback alone the drone reproduces la
 
 With 64 landings, one landing is 1.6\,\%, so differences of a few per cent between these shares mean nothing.
 
-\paragraph{Tilt.} A lander in lunar gravity needs about six times the tilt of a drone on Earth for the same horizontal acceleration (Fig.~\ref{fig:ex}c). No controller can change that. Camera and lidar must therefore sit on a gimbal that adds the missing angle. Without it the median attitude error is \SI{4.6}{\degree}. A gimbal lag of \SI{0.02}{}, \SI{0.08}{} and \SI{0.3}{s} leaves \SI{0.05}{\degree}, \SI{0.20}{\degree} and \SI{0.51}{\degree}.
+\paragraph{Tilt.} A lander in lunar gravity needs about six times the tilt of a drone on Earth for the same horizontal acceleration (Fig.~\ref{fig:con}d and Fig.~\ref{fig:ex}c). No controller can change that. Camera and lidar must therefore sit on a gimbal that adds the missing angle. Without it the median attitude error is \SI{4.6}{\degree}. A gimbal lag of \SI{0.02}{}, \SI{0.08}{} and \SI{0.3}{s} leaves \SI{0.05}{\degree}, \SI{0.20}{\degree} and \SI{0.51}{\degree}.
 
 \section{What a real testbed would need}
 From these numbers the list is short: a disturbance observer or a comparable wind compensation, a gimbal with a lag below \SI{0.1}{s} that is driven by the attitude of the virtual lander, and a comparison with the lander model after each flight to confirm that the drone stayed within a few centimetres.

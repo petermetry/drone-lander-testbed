@@ -2,7 +2,7 @@
 
 Can a quadrotor on Earth move like a lunar lander, so that landing software can be tested in the air with real sensors? In this simulation the guidance and hazard-avoidance code commands a virtual lander in lunar gravity, and a drone in Earth gravity, wind and drag follows it.
 
-![One landing](figures/example.png)
+![One landing in 12 m/s wind](figures/landing.gif)
 
 ## Results
 
@@ -20,6 +20,12 @@ Can a quadrotor on Earth move like a lunar lander, so that landing software can 
 
 ![Fidelity](figures/fidelity.png)
 
+## How it works
+
+![Concept](figures/concept.png)
+
+![One landing with its hazard map](figures/example.png)
+
 Details in [`report/report.pdf`](report/report.pdf).
 
 ## Run it
@@ -29,6 +35,8 @@ pip install -r requirements.txt      # a C compiler is needed for the ray caster
 cd src
 python run.py       # all wind speeds and controllers; about 5 min
 python figures.py   # needs results/traces.pkl, which run.py writes
+python explain.py   # concept.png
+python animate.py   # landing.gif; needs ffmpeg
 ```
 
 | file | purpose |
